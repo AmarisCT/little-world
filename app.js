@@ -187,6 +187,7 @@ function appView() {
   h += '<div class="row"><section class="card dark" id="one"><h2>Just one thing</h2><p class="fred" style="font-size:20px;color:#FFD34E">' + T[0] + '</p>' + T[1].map(function (l, i) { return '<button class="step' + (S.done[i] ? ' on' : '') + '" aria-pressed="' + S.done[i] + '" data-a="step" data-v="' + i + '"><span class="dot"></span>' + l + '</button>'; }).join('') + '<button class="btn gold" data-a="spin">' + (ui.spinning ? 'Spinning...' : "Can't choose? Spin for me") + '</button></section>';
   h += '<section class="card w" id="focus" style="align-items:center"><h2>Focus with me</h2><div class="ring" id="ring" style="background:conic-gradient(#6B47D6 ' + Math.round((1 - ui.secs / (S.mins * 60)) * 360) + 'deg,#ECE6FF 0)"><b id="clock">' + Math.floor(ui.secs / 60) + ':' + String(ui.secs % 60).padStart(2, '0') + '</b></div><div class="chips">' + [2, 5, 15].map(function (v) { return '<button class="pill' + (v === S.mins ? ' on' : '') + '" style="background:#F4F0FF" data-a="len" data-v="' + v + '">' + v + ' min</button>'; }).join('') + '</div><button class="btn mint" style="width:100%" data-a="startstop">' + (ui.running ? 'Pause' : 'Start focusing') + '</button></section>';
   h += '<section class="card blu" id="fidget"><h2>Fidget break</h2><p>Pop all the ' + shape[0] + '. ' + left + ' left.</p><div class="grid5">' + Array.apply(null, Array(20)).map(function (_, i) { var p = S.popped[i]; return '<button data-a="pop" data-v="' + i + '" aria-label="' + (p ? 'Popped' : 'Pop number ' + (i + 1)) + '"><svg viewBox="0 0 48 48" aria-hidden="true" style="transform:scale(' + (p ? .6 : 1) + ')"><path d="' + shape[3] + '" fill="' + (p ? 'none' : shape[1]) + '" stroke="' + shape[2] + '" stroke-width="3" stroke-linejoin="round"/></svg></button>'; }).join('') + '</div><button class="btn" style="background:#fff;color:#241748;min-height:44px" data-a="sheet">New sheet</button></section></div>';
+  h += fxCard();
   h += '<div class="row"><section class="card pink" id="treats"><h2>Dopamine menu</h2><p>Need a boost? Pick a healthy little treat.</p><div class="chips">' + TREATS.map(function (t, i) { return '<button class="pill" style="border-radius:16px;min-height:48px" data-a="treat" data-v="' + i + '">' + t + '</button>'; }).join('') + '</div></section>';
   h += '<section class="card yel" id="braindump"><h2>Brain dump</h2><label for="dump">Park it, then sort it when you are ready.</label><div class="inline"><input id="dump" class="inp" maxlength="200" value="' + esc(ui.draft) + '" placeholder="wait, I need to..."><button class="btn" style="min-height:48px" data-a="park">Park it</button></div>' + S.thoughts.map(function (t) { return '<div class="thought"><span>' + esc(t.t) + '</span><button class="pill" style="background:#9BE5B5" data-a="donow" data-v="' + t.id + '">Do now</button><button class="pill" style="background:#DCEBFF" data-a="later" data-v="' + t.id + '">Later</button><button class="pill" style="background:#FFE0EE" data-a="toss" data-v="' + t.id + '">Let go</button></div>'; }).join('') + '</section></div>';
   h += '<div class="row"><section class="card w" id="progress" style="flex-grow:2"><h2>Am I moving up?</h2><p style="color:#5B4D85">Wins per week for the last 8 weeks. Tap a week. Dips are allowed.</p><div class="weeks">' + bars.map(function (b, i) { return '<button class="' + (i === sel ? 'on' : '') + '" style="height:' + (8 + b / mx * 92) + '%" data-a="week" data-v="' + i + '" aria-label="' + (i === 7 ? 'This week' : (7 - i) + ' weeks ago') + ': ' + b + ' wins"></button>'; }).join('') + '</div><p style="font-weight:800">' + (sel === 7 ? 'This week' : (7 - sel) + ' week' + (7 - sel > 1 ? 's' : '') + ' ago') + ': ' + bars[sel] + ' win' + (bars[sel] === 1 ? '' : 's') + (bars[7] === 0 && S.earned <= 20 ? '. Your first win starts the climb.' : '') + '</p></section>';
@@ -221,7 +222,7 @@ function homeView() {
   out += '<div><h1>A tiny world that grows with your wins.</h1><p style="font-size:18px">A life tracker made for ADHD brains. Playful on purpose. No day is ever wrong.</p><p class="tip" role="status">' + esc(h.msg) + '</p><div class="chips"><button class="btn gold" style="min-height:56px;font-size:18px" data-h="enter">' + (LIVE ? 'Start for free' : 'Start my world') + '</button><span style="font-weight:800">or poke the island! ☝</span></div><p class="desk hint">Keyboard: press 1 to 5 to change the weather, S for more stars.</p></div>';
   out += '<div>' + island(h.mood, h.trees, { cat: true, pond: true, balloon: true, rainbow: h.mood === 0 }, 'home') + '<p style="text-align:center;font-weight:800">Tap the sun, the cloud, the tree, Pip, Biscuit and the balloon.</p></div></section>';
   out += '<div class="row"><section class="card w"><h2>Pick your weather</h2><p>This is how little world starts every day.</p><div class="chips">' + MOODS.map(function (m, i) { return '<button class="pill' + (i === h.mood ? ' on' : '') + '" style="background:' + m[1] + '" aria-pressed="' + (i === h.mood) + '" data-h="mood" data-v="' + i + '">' + m[0] + '</button>'; }).join('') + '</div><p class="tip" style="background:' + mood[1] + '">' + mood[2] + '</p><div class="desk" style="margin-top:6px">' + island(h.mood, h.trees, { cat: true, pond: true, balloon: true, rainbow: h.mood === 0 }, '').replace('<svg ', '<svg style="width:100%;border-radius:20px;background:' + mood[1] + '" ') + '</div></section>';
-  out += '<section class="card dark"><h2>Catch the stars</h2><p>' + (n === STARS.length ? 'You got them all!' : n + ' of ' + STARS.length + ' caught') + '</p><div class="sky">' + STARS.map(function (p, i) { return h.caught[i] ? '' : '<button class="star" style="left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:' + (i * .3) + 's" data-h="star" data-v="' + i + '" aria-label="Catch star ' + (i + 1) + '"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l6 13 15 2-11 10 3 15-13-8-13 8 3-15L3 18l15-2z" fill="#FFD34E" stroke="#8A5A00" stroke-width="3" stroke-linejoin="round"/></svg></button>'; }).join('') + '</div><button class="btn gold" data-h="sprinkle">Sprinkle more stars</button></section></div>';
+  out += '<section class="card dark"><h2>Catch the stars</h2><p>' + (n === STARS.length ? 'You got them all!' : n + ' of ' + STARS.length + ' caught') + '</p><div class="sky">' + STARS.map(function (p, i) { return h.caught[i] ? '' : '<button class="star" style="left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:' + (i * .3) + 's" data-h="star" data-v="' + i + '" aria-label="Catch star ' + (i + 1) + '"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l6 13 15 2-11 10 3 15-13-8-13 8 3-15L3 18l15-2z" fill="#FFD34E" stroke="#8A5A00" stroke-width="3" stroke-linejoin="round"/></svg></button>'; }).join('') + '</div><button class="btn gold" data-h="sprinkle">Sprinkle more stars</button></section></div>' + fxCard();
   var rp = h.ring * 25, wk = [3, 5, 4, 7, 6, 9, 11];
   out += '<section class="card w desk peek" id="peek"><h2>A peek inside</h2><p>This is what your world looks like once you are in. Try the focus ring.</p><div class="win"><div class="winbar"><i></i><i></i><i></i><span>little world</span></div><div class="winbody"><div class="mini"><b>Level 3</b><div class="bar"><i style="width:62%;background:#E8A200"></i></div><span>240 sparks</span></div><div class="mini ringc"><button class="ring" style="width:130px;height:130px;border:0;background:conic-gradient(#6B47D6 ' + (rp * 3.6) + 'deg,#ECE6FF 0)" data-h="ring" aria-label="Focus round: tap to advance"><b style="width:100px;height:100px;font-size:26px">' + (rp ? rp + '%' : 'Start') + '</b></button></div><div class="mini"><b>This week</b><div class="weeks" style="height:90px">' + wk.map(function (v, i) { return '<button class="' + (i === 6 ? 'on' : '') + '" style="height:' + (v * 8) + '%" tabindex="-1" aria-hidden="true"></button>'; }).join('') + '</div></div><div class="mini"><b>Mood trail</b><div class="chips"><span class="chip">Okay</span><span class="chip">Sunny</span><span class="chip">Foggy</span></div></div></div></div></section>';
   out += '<section class="card w" id="inside"><h2>What is inside</h2><p>Tap a card.</p><div class="tiles">' + TILES.map(function (t, i) { var o = h.tile === i; return '<button class="tile' + (o ? ' open' : '') + '" style="background:' + t[2] + '" aria-expanded="' + o + '" data-h="tile" data-v="' + i + '"><b>' + t[0] + '</b>' + (o ? '<span>' + t[1] + '</span>' : '') + '</button>'; }).join('') + '</div></section>';
@@ -229,6 +230,67 @@ function homeView() {
   out += privacy() + '<footer>little world by <a href="https://amarisct.github.io/Amaris/">amaris ct</a> · ' + (LIVE ? 'free to join' : 'saves on your device') + '</footer></div>';
   return out;
 }
+
+
+/* ---------- fidget corner ---------- */
+var FXS = [['Bubble wrap', 'Pop every bubble. Then get a new sheet.'], ['Spinner', 'Tap it. Watch it go.'], ['Flip switches', 'Flick them on and off.'], ['Ripple pad', 'Tap anywhere on the pad.'], ['Squish ball', 'Squish it. It bounces back.'], ['Clicker', 'Click. Click. Click.'], ['Breathe', 'In while it grows. Out while it shrinks.'], ['Color slider', 'Slide to grow a flower and change its color.']];
+var fx = { i: 0, bub: [], sw: [], ang: 0, clicks: 0, sq: 0, hue: 40 };
+function fxStage() {
+  var i = fx.i, o = '';
+  if (i === 0) {
+    var left = 0; for (var k = 0; k < 30; k++) if (!fx.bub[k]) left++;
+    o = '<div class="bub">' + Array.apply(null, Array(30)).map(function (_, k) { return '<button class="bb' + (fx.bub[k] ? ' pp' : '') + '" data-fx="pop" data-v="' + k + '" aria-label="Bubble ' + (k + 1) + (fx.bub[k] ? ', popped' : '') + '"></button>'; }).join('') + '</div><p class="fxn" id="fxn">' + (left ? left + ' left' : 'All popped!') + '</p><button class="btn gold" data-fx="fill">New sheet</button>';
+  } else if (i === 1) {
+    o = '<button class="spinb" data-fx="spin" aria-label="Spin the spinner"><svg viewBox="-60 -60 120 120" id="spinner" style="transform:rotate(' + fx.ang + 'deg)"><g fill="#B58CFF" stroke="#4B3A7A" stroke-width="3"><circle cx="0" cy="-34" r="20"/><circle cx="30" cy="17" r="20"/><circle cx="-30" cy="17" r="20"/></g><circle r="22" fill="#7B5CD6" stroke="#4B3A7A" stroke-width="3"/><circle r="8" fill="#FFD34E" stroke="#4B3A7A" stroke-width="3"/><g fill="#fff" opacity=".7"><circle cx="0" cy="-34" r="7"/><circle cx="30" cy="17" r="7"/><circle cx="-30" cy="17" r="7"/></g></svg></button><p class="fxn">Tap to spin</p>';
+  } else if (i === 2) {
+    o = '<div class="sws">' + Array.apply(null, Array(8)).map(function (_, k) { return '<button class="sw' + (fx.sw[k] ? ' on' : '') + '" data-fx="sw" data-v="' + k + '" role="switch" aria-checked="' + !!fx.sw[k] + '" aria-label="Switch ' + (k + 1) + '"><i></i></button>'; }).join('') + '</div><p class="fxn">' + (fx.sw.filter(Boolean).length === 8 ? 'All on!' : fx.sw.filter(Boolean).length + ' of 8 on') + '</p>';
+  } else if (i === 3) {
+    o = '<div class="ripad" data-fx="rip" role="button" tabindex="0" aria-label="Ripple pad. Tap to make ripples."><span>tap me</span></div>';
+  } else if (i === 4) {
+    o = '<button class="sqb" data-fx="sq" aria-label="Squish ball"><svg viewBox="0 0 120 120"><ellipse cx="60" cy="104" rx="38" ry="7" fill="#000" opacity=".1"/><circle cx="60" cy="58" r="44" fill="#FF8FB8" stroke="#B83A74" stroke-width="3"/><ellipse cx="44" cy="40" rx="11" ry="7" fill="#fff" opacity=".6" transform="rotate(-30 44 40)"/><circle cx="48" cy="62" r="4" fill="#241748"/><circle cx="72" cy="62" r="4" fill="#241748"/><path d="M52 74q8 7 16 0" stroke="#241748" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg></button><p class="fxn" id="fxn">' + (fx.sq ? fx.sq + ' squishes' : 'Give it a squish') + '</p>';
+  } else if (i === 5) {
+    o = '<button class="clk" data-fx="clk" aria-label="Click button"><b id="clkn">' + fx.clicks + '</b><small>clicks</small></button><p class="fxn">Hold Enter or tap fast</p>';
+  } else if (i === 6) {
+    o = '<div class="brz"><div class="bro"></div><div class="brt"><b class="in">breathe in</b><b class="out">breathe out</b></div></div><p class="fxn">Eight slow seconds per breath</p>';
+  } else {
+    var sz = 30 + fx.size * 0.8;
+    o = '<svg viewBox="0 0 200 200" class="flw" aria-hidden="true"><g transform="translate(100 100) scale(' + (sz / 50) + ')">' + [0, 60, 120, 180, 240, 300].map(function (a) { return '<ellipse cx="0" cy="-26" rx="13" ry="22" fill="hsl(' + fx.hue + ' 90% 65%)" stroke="hsl(' + fx.hue + ' 60% 35%)" stroke-width="2" transform="rotate(' + a + ')"/>'; }).join('') + '<circle r="12" fill="#FFD34E" stroke="#8A5A00" stroke-width="2"/></g><path d="M100 190V140" stroke="#3FAE6B" stroke-width="7" stroke-linecap="round"/></svg><label class="fxl" for="fxr">Slide</label><input type="range" id="fxr" min="0" max="100" value="' + fx.size + '" class="fxr">';
+  }
+  return o;
+}
+fx.size = 40;
+function fxCard() {
+  var i = fx.i;
+  return '<section class="card fxc" id="fxcard"><h2>Fidget corner</h2><p id="fxname"><b>' + FXS[i][0] + '</b> · ' + FXS[i][1] + '</p><div class="fxbar"><button class="fxa" data-fx="prev" aria-label="Previous fidget">&#8249;</button><div class="fxstage" id="fxstage">' + fxStage() + '</div><button class="fxa" data-fx="next" aria-label="Next fidget">&#8250;</button></div><div class="fxdots">' + FXS.map(function (f, k) { return '<button class="fxd' + (k === i ? ' on' : '') + '" data-fx="go" data-v="' + k + '" aria-label="' + f[0] + '"' + (k === i ? ' aria-current="true"' : '') + '></button>'; }).join('') + '</div></section>';
+}
+function fxPaint() {
+  var st = document.getElementById('fxstage'); if (!st) return;
+  st.innerHTML = fxStage(); document.getElementById('fxname').innerHTML = '<b>' + FXS[fx.i][0] + '</b> · ' + FXS[fx.i][1];
+  var d = document.querySelectorAll('.fxd'); for (var k = 0; k < d.length; k++) d[k].className = 'fxd' + (k === fx.i ? ' on' : '');
+}
+var FXH = {
+  prev: function () { fx.i = (fx.i + FXS.length - 1) % FXS.length; fxPaint(); },
+  next: function () { fx.i = (fx.i + 1) % FXS.length; fxPaint(); },
+  go: function (v) { fx.i = +v; fxPaint(); },
+  pop: function (v, el) { if (fx.bub[v]) return; fx.bub[v] = true; el.classList.add('pp'); var l = 0; for (var k = 0; k < 30; k++) if (!fx.bub[k]) l++; document.getElementById('fxn').textContent = l ? l + ' left' : 'All popped!'; if (!l) burst(['#FFD34E', '#FF8FB8']); },
+  fill: function () { fx.bub = []; fxPaint(); },
+  spin: function () {
+    var sp = document.getElementById('spinner'), a0 = fx.ang; fx.ang += 720 + Math.round(Math.random() * 720);
+    if (sp.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) sp.animate([{ transform: 'rotate(' + a0 + 'deg)' }, { transform: 'rotate(' + fx.ang + 'deg)' }], { duration: 3200, easing: 'cubic-bezier(.1,.7,.2,1)' });
+    sp.style.transform = 'rotate(' + fx.ang + 'deg)';
+  },
+  sw: function (v, el) { fx.sw[v] = !fx.sw[v]; fxPaint(); var b = document.querySelectorAll('.sw')[v]; if (b) b.focus(); },
+  rip: function (v, el, e) {
+    var r = el.getBoundingClientRect(), x = (e.clientX || r.left + r.width / 2) - r.left, y = (e.clientY || r.top + r.height / 2) - r.top;
+    var c = ['#FF6FA5', '#FFB020', '#4F7BFF', '#3FAE6B', '#B58CFF'][Math.floor(Math.random() * 5)];
+    var s = document.createElement('i'); s.className = 'rp'; s.style.cssText = 'left:' + x + 'px;top:' + y + 'px;border-color:' + c; el.appendChild(s); setTimeout(function () { s.remove(); }, 1000);
+  },
+  sq: function (v, el) {
+    fx.sq++; document.getElementById('fxn').textContent = fx.sq + ' squishes';
+    var sv = el.querySelector('svg'); if (sv.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) sv.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.25,.7)' }, { transform: 'scale(.85,1.2)' }, { transform: 'scale(1.06,.96)' }, { transform: 'scale(1,1)' }], { duration: 520, easing: 'ease-out' });
+  },
+  clk: function (v, el) { fx.clicks++; document.getElementById('clkn').textContent = fx.clicks; }
+};
 
 /* ---------- render + events ---------- */
 function render() {
@@ -238,6 +300,7 @@ function render() {
   window.scrollTo(0, sc);
 }
 $app.addEventListener('click', function (e) {
+  var fb = e.target.closest('[data-fx]'); if (fb) { FXH[fb.dataset.fx](fb.dataset.v, fb, e); return; }
   var hb = e.target.closest('[data-h]'); if (hb && !S) { H[hb.dataset.h](hb.dataset.v); return render(); }
   var go = e.target.closest('[data-go]'); if (go) { if (go.dataset.go === 'home') ui.home = true; else ui.mode = go.dataset.go; ui.err = ui.msg = ''; return render(); }
   var b = e.target.closest('[data-a]'); if (!b || !S) return;
@@ -246,7 +309,8 @@ $app.addEventListener('click', function (e) {
 $app.addEventListener('submit', function (e) { if (e.target.id === 'authform') { e.preventDefault(); authSubmit(e.target); } });
 $app.addEventListener('input', function (e) {
   var t = e.target;
-  if (t.id === 'dump') ui.draft = t.value;
+  if (t.id === 'fxr') { fx.size = +t.value; fx.hue = (fx.size * 3.6 + 40) % 360; var fl = t.parentNode.querySelector('.flw'); if (fl) { var tmp = document.createElement('div'); tmp.innerHTML = fxStage(); fl.innerHTML = tmp.querySelector('.flw').innerHTML; } }
+  else if (t.id === 'dump') ui.draft = t.value;
   else if (t.dataset.field) { S[t.dataset.field] = t.value; save(); }
   else if (t.dataset.area) { S.areas[+t.dataset.area].p = +t.value; var lab = t.previousElementSibling.lastElementChild; lab.textContent = t.value + '%'; save(); }
 });
