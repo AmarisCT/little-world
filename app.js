@@ -233,7 +233,7 @@ function homeView() {
 
 
 /* ---------- fidget corner ---------- */
-var FXS = [['Bubble wrap', 'Pop every bubble. Then get a new sheet.'], ['Spinner', 'Tap it. Watch it go.'], ['Flip switches', 'Flick them on and off.'], ['Ripple pad', 'Tap anywhere on the pad.'], ['Squish ball', 'Squish it. It bounces back.'], ['Clicker', 'Click. Click. Click.'], ['Breathe', 'In while it grows. Out while it shrinks.'], ['Color slider', 'Slide to grow a flower and change its color.']];
+var FXS = [['Bubble wrap', 'Pop every bubble. Then get a new sheet.'], ['Spinner', 'Tap it. Watch it go.'], ['Flip switches', 'Flick them on and off.'], ['Ripple pad', 'Tap anywhere on the pad.'], ['Squish ball', 'Squish it. It bounces back.'], ['Clicker', 'Click. Click. Click.'], ['Breathe', 'In while it grows. Out while it shrinks.'], ['Color slider', 'Slide to grow a flower and change its color.'], ['Slime', 'Press and hold to stretch it. Let go to wobble.'], ['Sand art', 'Draw with your finger or mouse. Rainbow glitter.']];
 var fx = { i: 0, bub: [], sw: [], ang: 0, clicks: 0, sq: 0, hue: 40 };
 function fxStage() {
   var i = fx.i, o = '';
@@ -252,6 +252,10 @@ function fxStage() {
     o = '<button class="clk" data-fx="clk" aria-label="Click button"><b id="clkn">' + fx.clicks + '</b><small>clicks</small></button><p class="fxn">Hold Enter or tap fast</p>';
   } else if (i === 6) {
     o = '<div class="brz"><div class="bro"></div><div class="brt"><b class="in">breathe in</b><b class="out">breathe out</b></div></div><p class="fxn">Eight slow seconds per breath</p>';
+  } else if (i === 8) {
+    o = '<button class="slm" data-slime="1" aria-label="Slime. Press and hold to stretch."><svg viewBox="0 0 160 140"><ellipse cx="80" cy="128" rx="58" ry="7" fill="#000" opacity=".1"/><path d="M20 118C8 90 22 50 52 38c14-6 20-22 40-20 26 3 44 30 48 56 3 22-6 44-28 44H44c-12 0-20-0-24-0z" fill="#7BE0A6" stroke="#2E8A59" stroke-width="3.5"/><ellipse cx="58" cy="52" rx="14" ry="8" fill="#fff" opacity=".55" transform="rotate(-25 58 52)"/><circle cx="64" cy="84" r="4.5" fill="#241748"/><circle cx="98" cy="84" r="4.5" fill="#241748"/><path d="M72 96q9 8 18 0" stroke="#241748" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg></button><p class="fxn">Hold it down</p>';
+  } else if (i === 9) {
+    o = '<canvas id="sand" class="sand" width="640" height="440" aria-label="Sand art drawing pad"></canvas><button class="btn gold" data-fx="wipe">Smooth the sand</button>';
   } else {
     var sz = 30 + fx.size * 0.8;
     o = '<svg viewBox="0 0 200 200" class="flw" aria-hidden="true"><g transform="translate(100 100) scale(' + (sz / 50) + ')">' + [0, 60, 120, 180, 240, 300].map(function (a) { return '<ellipse cx="0" cy="-26" rx="13" ry="22" fill="hsl(' + fx.hue + ' 90% 65%)" stroke="hsl(' + fx.hue + ' 60% 35%)" stroke-width="2" transform="rotate(' + a + ')"/>'; }).join('') + '<circle r="12" fill="#FFD34E" stroke="#8A5A00" stroke-width="2"/></g><path d="M100 190V140" stroke="#3FAE6B" stroke-width="7" stroke-linecap="round"/></svg><label class="fxl" for="fxr">Slide</label><input type="range" id="fxr" min="0" max="100" value="' + fx.size + '" class="fxr">';
@@ -289,8 +293,25 @@ var FXH = {
     fx.sq++; document.getElementById('fxn').textContent = fx.sq + ' squishes';
     var sv = el.querySelector('svg'); if (sv.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) sv.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.25,.7)' }, { transform: 'scale(.85,1.2)' }, { transform: 'scale(1.06,.96)' }, { transform: 'scale(1,1)' }], { duration: 520, easing: 'ease-out' });
   },
+  wipe: function () { var c = document.getElementById('sand'); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); },
   clk: function (v, el) { fx.clicks++; document.getElementById('clkn').textContent = fx.clicks; }
 };
+
+
+(function () {
+  var down = false, lx = 0, ly = 0, hue = 0;
+  function sandPos(c, e) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; }
+  document.addEventListener('pointerdown', function (e) { if (e.target.id === 'sand') { down = true; var q = sandPos(e.target, e); lx = q[0]; ly = q[1]; e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); } var sl = e.target.closest && e.target.closest('[data-slime]'); if (sl) { sl.classList.remove('jig'); sl.classList.add('pull'); } });
+  document.addEventListener('pointermove', function (e) {
+    if (!down || e.target.id !== 'sand') return;
+    var c = e.target, x = c.getContext('2d'), q = sandPos(c, e); hue = (hue + 4) % 360;
+    x.lineCap = 'round'; x.strokeStyle = 'hsl(' + hue + ' 90% 62%)'; x.lineWidth = 7; x.beginPath(); x.moveTo(lx, ly); x.lineTo(q[0], q[1]); x.stroke();
+    x.fillStyle = 'hsla(' + ((hue + 60) % 360) + ',95%,75%,.8)'; for (var k = 0; k < 3; k++) { x.fillRect(q[0] + (Math.random() - .5) * 26, q[1] + (Math.random() - .5) * 26, 3, 3); }
+    lx = q[0]; ly = q[1];
+  });
+  function up() { down = false; var p = document.querySelector('.slm.pull'); if (p) { p.classList.remove('pull'); p.classList.add('jig'); } }
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+})();
 
 /* ---------- render + events ---------- */
 function render() {
