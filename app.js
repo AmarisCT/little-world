@@ -11,15 +11,15 @@ var weekIndex = function (iso) { return Math.floor((new Date(iso + 'T12:00:00') 
 var MOODS = [['Sunny', '#FFE3A3', 'Good brain day. Pick the thing you have been avoiding.'], ['Okay', '#CFE6FF', 'Steady is great. One small thing, then a break.'], ['Foggy', '#DAD8E6', 'Foggy day. Start the 2 minute timer, that is all.'], ['Low', '#BFCBF2', 'Gentle mode. Water, food and one tiny win is plenty.'], ['Overwhelmed', '#D6C4F0', 'Dump it all out below, then let me choose one.']];
 var TASKS = [['Practice one interview answer', ['Open your notes', 'Read one question out loud', 'Answer it for 2 minutes']], ['Tiny tidy', ['Pick one surface', 'Toss the trash', 'Put five things back']], ['Move your body', ['Put on shoes', 'Play one song', 'Walk until it ends']], ['Work catch-up', ['Open your inbox', 'Reply to one message', 'Write down the next one']], ['Money check', ['Open your bank app', 'Look at today only', 'Move a little to savings']]];
 var TREATS = ['Dance to one song', 'Cold drink', 'Step outside', 'Stretch', 'Text a friend', 'Pet something soft'];
-var SHOP = [['rainbow', 'Rainbow', 60], ['cat', 'Cat', 40], ['pond', 'Pond', 30], ['balloon', 'Balloon', 20]];
+var SHOP = [['rainbow', 'Rainbow', 60], ['cat', 'Cat', 40], ['pond', 'Pond', 30], ['balloon', 'Balloon', 20], ['flowers', 'Flowers', 25], ['lantern', 'Lantern', 35], ['bunny', 'Bunny', 50], ['duck', 'Duck', 45], ['wish', 'Wishing star', 55]];
 var SHAPES = [['bubbles', '#FFFFFF', '#3257C9', 'M24 4a20 20 0 1 0 .1 0z'], ['hearts', '#FF8FB8', '#A8285C', 'M24 43C10 33 4 26 4 17a10 10 0 0 1 20-3 10 10 0 0 1 20 3c0 9-6 16-20 26z'], ['stars', '#FFD34E', '#8A5A00', 'M24 3l6 13 15 2-11 10 3 15-13-8-13 8 3-15L3 18l15-2z'], ['flowers', '#C9B6FF', '#4B2FA8', 'M24 14c2-14 20-8 12 3 13-3 13 17 0 14 8 11-10 18-12 4-2 14-20 7-12-4-13 3-13-17 0-14-8-11 10-17 12-3z'], ['diamonds', '#8EE3F5', '#10667A', 'M24 3l18 21-18 21L6 24z'], ['squares', '#9BE5B5', '#1F6B42', 'M12 6h24a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z'], ['triangles', '#FFB37A', '#8F4310', 'M24 5l20 36H4z'], ['moons', '#FFF1A8', '#6E5A00', 'M32 5a20 20 0 1 0 11 29A17 17 0 0 1 32 5z']];
 var lenOf = function (e) { return e <= 2 ? 2 : e === 3 ? 5 : 15; };
 
 function fresh(name) {
-  return { name: name || '', mood: 1, trail: [], energy: 3, sparks: 20, earned: 20, owned: {}, task: 0, done: [false, false, false], paid: {}, mins: 5, popped: {}, sheet: 0, thoughts: [], wins: {}, week: -1, now: '', next: '',
+  return { name: name || '', mood: 1, trail: [], energy: 3, sparks: 20, earned: 20, owned: {}, task: 0, done: [false, false, false], paid: {}, mins: 5, popped: {}, sheet: 0, thoughts: [], wins: {}, week: -1, now: '', next: '', moods: {}, goal: { title: 'Police job', interview: '', pay: '', since: '' }, routines: { morning: ['Drink water', 'Eat something', 'Get dressed', 'Look at today\'s one thing'], evening: ['Water and a snack', 'Set out tomorrow\'s things', 'Phone on the charger', 'Wind down'] }, rdone: {}, rpaid: {}, rem: { on: false, checkin: '09:00', water: false, lc: '', lw: '' },
     areas: [{ n: 'Career', p: 0 }, { n: 'Work and projects', p: 0 }, { n: 'Money', p: 0 }, { n: 'Body and rest', p: 0 }] };
 }
-var S = null, user = null, ui = { home: true, happy: false, h: { mood: 1, trees: 2, pets: 0, msg: 'Tap anything on the island!', caught: {}, tile: -1, ring: 0 }, mode: 'login', err: '', msg: '', recovery: false, buddy: 'Hi! Tap anything. Starting counts.', conf: [], secs: 0, running: false, spinning: false, draft: '' };
+var S = null, user = null, ui = { cal: 0, toast: '', inst: null, home: true, happy: false, h: { mood: 1, trees: 2, pets: 0, msg: 'Tap anything on the island!', caught: {}, tile: -1, ring: 0 }, mode: 'login', err: '', msg: '', recovery: false, buddy: 'Hi! Tap anything. Starting counts.', conf: [], secs: 0, running: false, spinning: false, draft: '' };
 var timer = null, saveT = null, party = null;
 
 /* ---------- storage ---------- */
@@ -28,12 +28,14 @@ function loadLocal(id) { try { return JSON.parse(localStorage.getItem(lkey(id)))
 function save() {
   clearTimeout(saveT);
   saveT = setTimeout(function () {
-    if (!S || !user) return;
+    saveT = null; if (!S || !user) return;
     if (LIVE) { sb.from('progress').upsert({ user_id: user.id, data: S, updated_at: new Date().toISOString() }).then(function (r) { if (r.error) ui.buddy = 'Could not save just now. Check your connection.'; }); }
     else { try { localStorage.setItem(lkey(user.id), JSON.stringify(S)); } catch (e) {} }
   }, 400);
 }
-function merge(d) { var f = fresh(d && d.name); for (var k in d) f[k] = d[k]; return f; }
+function flushSave() { if (S && user && saveT) { clearTimeout(saveT); saveT = null; if (LIVE) { sb.from('progress').upsert({ user_id: user.id, data: S, updated_at: new Date().toISOString() }); } else { try { localStorage.setItem(lkey(user.id), JSON.stringify(S)); } catch (e) {} } } }
+window.addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushSave(); });
+function merge(d) { var f = fresh(d && d.name); for (var k in d) f[k] = d[k]; f.goal = Object.assign({}, fresh().goal, f.goal); f.rem = Object.assign({}, fresh().rem, f.rem); f.routines = Object.assign({}, fresh().routines, f.routines); return f; }
 function enter(u, name) {
   user = u; ui.err = ''; ui.msg = ''; ui.home = false;
   if (LIVE) {
@@ -73,7 +75,7 @@ function burst(cols) {
   clearTimeout(party); party = setTimeout(function () { ui.conf = []; render(); }, 1300);
 }
 var A = {
-  mood: function (i) { S.mood = +i; S.trail = S.trail.concat(MOODS[i][0]).slice(-6); say('Thanks for checking in.'); },
+  mood: function (i) { S.mood = +i; S.moods[today()] = +i; S.trail = S.trail.concat(MOODS[i][0]).slice(-6); say('Thanks for checking in.'); },
   untrail: function (i) { S.trail.splice(+i, 1); say('Removed from your mood trail.'); },
   cleartrail: function () { S.trail = []; say('Mood trail cleared. Fresh start.'); },
   energy: function (v) { v = +v; S.energy = v; S.mins = lenOf(v); if (!ui.running) ui.secs = S.mins * 60; say(v <= 2 ? 'Low battery. Tiny steps only today.' : 'Nice charge. Use it kindly.'); },
@@ -157,11 +159,16 @@ function island(m, grow, o, tap) {
   if (m < 2) g += '<g ' + at('sun') + ' style="cursor:pointer"><title>Sun. Tap me.</title><circle cx="440" cy="62" r="40" fill="#FFD34E"/><circle cx="428" cy="56" r="4" fill="#241748"/><circle cx="452" cy="56" r="4" fill="#241748"/><path d="M428 72q12 10 24 0" stroke="#241748" stroke-width="3" fill="none" stroke-linecap="round"/></g>';
   if (m >= 1) g += '<g ' + at('cloud') + ' style="cursor:pointer" fill="#fff" class="drift"><title>Cloud. Tap me.</title><circle cx="105" cy="80" r="30"/><circle cx="142" cy="66" r="38"/><circle cx="182" cy="84" r="27"/><rect x="100" y="80" width="88" height="31" rx="15"/><circle cx="132" cy="84" r="3.5" fill="#241748"/><circle cx="156" cy="84" r="3.5" fill="#241748"/></g>';
   if (m === 3) g += '<path d="M110 130l-10 24M150 130l-10 24M190 130l-10 24" stroke="#4A6FD1" stroke-width="7" stroke-linecap="round"/>';
+  if (o.wish) g += '<g class="bobsoft" transform="translate(276 22) scale(1.15)"><title>Wishing star</title><path d="M24 3l6 13 15 2-11 10 3 15-13-8-13 8 3-15L3 18l15-2z" fill="#FFD34E" stroke="#8A5A00" stroke-width="3" stroke-linejoin="round"/></g>';
   if (m === 4) g += '<path d="M395 40l-34 62h27l-18 52 55-72h-29l22-42z" fill="#FFB020"/>';
   g += '<g class="bobsoft"><path d="M70 240h380c-30 55-95 70-130 105-35 24-70 8-90-24-45-12-130-30-160-81z" fill="#B98968"/><ellipse cx="260" cy="238" rx="195" ry="42" fill="#7FD39A"/><rect x="120" y="170" width="76" height="62" rx="8" fill="#FF9EC4"/><path d="M110 178l48-42 48 42z" fill="#7B5CD6"/><rect x="147" y="200" width="22" height="32" rx="10" fill="#FFF3C4"/><circle cx="156" cy="190" r="6" fill="#FFF3C4"/>';
   g += '<g ' + at('tree') + ' style="cursor:pointer"><title>Tree. Tap to water it.</title><path d="M300 235V' + tr + '" stroke="#8A5A3B" stroke-width="12" stroke-linecap="round"/><circle cx="300" cy="' + tr + '" r="' + cr + '" fill="#3FAE6B"/>' + (grow > 2 ? '<circle cx="' + (292 - cr / 3) + '" cy="' + (tr - 4) + '" r="5" fill="#FF6FA5"/><circle cx="' + (306 + cr / 3) + '" cy="' + (tr + 6) + '" r="5" fill="#FFD34E"/>' : '') + '</g>';
   if (o.cat) g += '<g fill="#4B3A7A"><ellipse cx="98" cy="244" rx="22" ry="14"/><circle cx="118" cy="230" r="13"/><path d="M108 222l2-15 9 9zM121 216l9-9 1 15z"/></g>';
+  if (o.flowers) g += [[160, 248, '#FF6FA5'], [175, 253, '#FFD34E'], [190, 247, '#7BA7FF']].map(function (f) { return '<g transform="translate(' + f[0] + ' ' + f[1] + ')"><path d="M0 0V-14" stroke="#2E8A59" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="-18" r="7" fill="' + f[2] + '"/><circle cx="0" cy="-18" r="3" fill="#FFF3C4"/></g>'; }).join('');
+  if (o.lantern) g += '<g><path d="M210 236V204" stroke="#4B3A7A" stroke-width="4" stroke-linecap="round"/><circle cx="210" cy="198" r="17" fill="#FFD34E" opacity=".28"/><rect x="203" y="190" width="14" height="16" rx="4" fill="#FFD34E" stroke="#8A5A00" stroke-width="2.5"/></g>';
   if (o.pond) g += '<ellipse cx="370" cy="252" rx="46" ry="14" fill="#5BB8F0"/><ellipse cx="362" cy="250" rx="14" ry="4" fill="#fff" opacity=".5"/>';
+  if (o.bunny) g += '<g transform="translate(322 238)"><title>Bunny</title><ellipse cx="0" cy="12" rx="17" ry="4" fill="#000" opacity=".08"/><ellipse cx="-14" cy="6" rx="6" ry="5" fill="#fff" stroke="#B9AEDD" stroke-width="2"/><ellipse cx="0" cy="4" rx="15" ry="10" fill="#fff" stroke="#B9AEDD" stroke-width="2"/><ellipse cx="11" cy="-8" rx="4" ry="11" fill="#fff" stroke="#B9AEDD" stroke-width="2"/><ellipse cx="18" cy="-7" rx="4" ry="10" fill="#fff" stroke="#B9AEDD" stroke-width="2" transform="rotate(10 18 -7)"/><circle cx="14" cy="-1" r="8" fill="#fff" stroke="#B9AEDD" stroke-width="2"/><circle cx="17" cy="-3" r="1.8" fill="#241748"/><circle cx="19.5" cy="1" r="1.5" fill="#FF7FAE"/></g>';
+  if (o.duck) g += '<g transform="translate(' + (o.pond ? 378 : 380) + ' ' + (o.pond ? 249 : 238) + ')" class="bobsoft"><title>Duck</title><ellipse cx="0" cy="4" rx="14" ry="9" fill="#FFE04E" stroke="#B8860B" stroke-width="2"/><circle cx="9" cy="-6" r="7" fill="#FFE04E" stroke="#B8860B" stroke-width="2"/><path d="M15 -6l8 2-8 3z" fill="#FF9A3D"/><circle cx="10" cy="-8" r="1.6" fill="#241748"/></g>';
   g += pip(at('pet'), ui.happy) + dog(at('dog'), ui.happy) + '</g>';
   if (o.balloon) g += '<g ' + at('balloon') + ' style="cursor:pointer" class="bobsoft"><title>Balloon. Tap to pop.</title><ellipse cx="60" cy="150" rx="26" ry="32" fill="#FF6FA5"/><ellipse cx="50" cy="138" rx="6" ry="9" fill="#fff" opacity=".5"/><path d="M60 182q-8 30 28 58" stroke="#241748" stroke-width="2" fill="none"/></g>';
   return '<svg viewBox="0 0 520 360" role="group" aria-label="Your floating island. Tap things on it." style="width:100%;display:block">' + g + '</svg>';
@@ -170,9 +177,9 @@ function appView() {
   var lvl = 1 + Math.floor(S.earned / 100), shape = SHAPES[S.sheet % SHAPES.length], left = 20 - Object.keys(S.popped).length, T = TASKS[S.task], h = '';
   var wk = weekIndex(today()), bars = []; for (var i = 7; i >= 0; i--) { var w = wk - i, c = 0; for (var d in S.wins) if (weekIndex(d) === w) c += S.wins[d]; bars.push(c); }
   var mx = Math.max.apply(null, bars.concat([1])), sel = S.week < 0 ? 7 : S.week;
-  h += '<div class="wrap app"><aside class="side"><div class="top"><div><span class="logo">little world</span> <span style="font-size:14px;color:#5B4D85">by amaris ct</span></div><div class="lvl"><span>Level ' + lvl + '</span><div class="bar" style="width:100px"><i style="width:' + (S.earned % 100) + '%;background:#E8A200"></i></div><span>' + S.sparks + ' sparks</span></div></div>';
+  h += (ui.toast ? '<div class="toast" role="status">' + esc(ui.toast) + '</div>' : '') + '<div class="wrap app"><aside class="side"><div class="top"><div><span class="logo">little world</span> <span style="font-size:14px;color:#5B4D85">by amaris ct</span></div><div class="lvl"><span>Level ' + lvl + '</span><div class="bar" style="width:100px"><i style="width:' + (S.earned % 100) + '%;background:#E8A200"></i></div><span>' + S.sparks + ' sparks</span></div></div>';
   h += '<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px"><b>Hi ' + esc(S.name || 'friend') + '!</b><button class="btn line" style="min-height:44px" data-a="logout">Log out</button></div>';
-  h += '<div class="buddy" role="status"><svg class="bob" viewBox="0 0 60 60" aria-hidden="true" width="44" height="44"><circle cx="30" cy="32" r="24" fill="#FF9EC4"/><circle cx="22" cy="28" r="4" fill="#241748"/><circle cx="38" cy="28" r="4" fill="#241748"/><path d="M21 39q9 9 18 0" stroke="#241748" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M30 8V2" stroke="#FFD34E" stroke-width="5" stroke-linecap="round"/></svg><span>' + esc(ui.buddy) + '</span></div><nav class="appnav" aria-label="Jump to"><a href="#home">Home</a><a href="#weather">Weather and island</a><a href="#one">One tiny thing</a><a href="#focus">Focus timer</a><a href="#fidget">Fidget break</a><a href="#treats">Dopamine menu</a><a href="#braindump">Brain dump</a><a href="#progress">Progress</a><a href="#notes">Doing now and next</a><button class="link" data-a="export">Download my data</button><button class="link" data-a="erase">Delete my account</button></nav></aside><div class="main">';
+  h += '<div class="buddy" role="status"><svg class="bob" viewBox="0 0 60 60" aria-hidden="true" width="44" height="44"><circle cx="30" cy="32" r="24" fill="#FF9EC4"/><circle cx="22" cy="28" r="4" fill="#241748"/><circle cx="38" cy="28" r="4" fill="#241748"/><path d="M21 39q9 9 18 0" stroke="#241748" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M30 8V2" stroke="#FFD34E" stroke-width="5" stroke-linecap="round"/></svg><span>' + esc(ui.buddy) + '</span></div><nav class="appnav" aria-label="Jump to"><a href="#home">Home</a><a href="#weather">Weather and island</a><a href="#one">One tiny thing</a><a href="#focus">Focus timer</a><a href="#fidget">Fidget break</a><a href="#treats">Dopamine menu</a><a href="#braindump">Brain dump</a><a href="#progress">Progress</a><a href="#goals">My goal</a><a href="#moodcal">Mood calendar</a><a href="#routines">Routines</a><a href="#reminders">Reminders</a><a href="#notes">Doing now and next</a><button class="link" data-a="export">Download my data</button><button class="link" data-a="erase">Delete my account</button></nav>' + installBox() + '</aside><div class="main">';
   var hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   var strk = 0, now0 = new Date(), i0 = (S.wins[today()] || 0) > 0 ? 0 : 1;
@@ -192,7 +199,7 @@ function appView() {
   h += '<section class="card yel" id="braindump"><h2>Brain dump</h2><label for="dump">Park it, then sort it when you are ready.</label><div class="inline"><input id="dump" class="inp" maxlength="200" value="' + esc(ui.draft) + '" placeholder="wait, I need to..."><button class="btn" style="min-height:48px" data-a="park">Park it</button></div>' + S.thoughts.map(function (t) { return '<div class="thought"><span>' + esc(t.t) + '</span><button class="pill" style="background:#9BE5B5" data-a="donow" data-v="' + t.id + '">Do now</button><button class="pill" style="background:#DCEBFF" data-a="later" data-v="' + t.id + '">Later</button><button class="pill" style="background:#FFE0EE" data-a="toss" data-v="' + t.id + '">Let go</button></div>'; }).join('') + '</section></div>';
   h += '<div class="row"><section class="card w" id="progress" style="flex-grow:2"><h2>Am I moving up?</h2><p style="color:#5B4D85">Wins per week for the last 8 weeks. Tap a week. Dips are allowed.</p><div class="weeks">' + bars.map(function (b, i) { return '<button class="' + (i === sel ? 'on' : '') + '" style="height:' + (8 + b / mx * 92) + '%" data-a="week" data-v="' + i + '" aria-label="' + (i === 7 ? 'This week' : (7 - i) + ' weeks ago') + ': ' + b + ' wins"></button>'; }).join('') + '</div><p style="font-weight:800">' + (sel === 7 ? 'This week' : (7 - sel) + ' week' + (7 - sel > 1 ? 's' : '') + ' ago') + ': ' + bars[sel] + ' win' + (bars[sel] === 1 ? '' : 's') + (bars[7] === 0 && S.earned <= 20 ? '. Your first win starts the climb.' : '') + '</p></section>';
   h += '<section class="card w"><h2>How I am doing in life</h2>' + S.areas.map(function (a, i) { return '<div class="area"><label for="ar' + i + '"><span>' + esc(a.n) + '</span><span>' + a.p + '%</span></label><input id="ar' + i + '" type="range" min="0" max="100" value="' + a.p + '" data-area="' + i + '"></div>'; }).join('') + '</section></div>';
-  h += '<div class="row" id="notes"><section class="card pink"><h2>Doing now</h2><label class="field" for="now">What I am working on</label><input id="now" class="inp" data-field="now" maxlength="120" value="' + esc(S.now) + '"></section><section class="card blu"><h2>Next quest</h2><label class="field" for="next">What I want to do next</label><input id="next" class="inp" data-field="next" maxlength="120" value="' + esc(S.next) + '"></section></div>';
+  h += '' + goalsCard(bars, mx) + calCard() + routinesCard() + remCard() + '<div class="row" id="notes"><section class="card pink"><h2>Doing now</h2><label class="field" for="now">What I am working on</label><input id="now" class="inp" data-field="now" maxlength="120" value="' + esc(S.now) + '"></section><section class="card blu"><h2>Next quest</h2><label class="field" for="next">What I want to do next</label><input id="next" class="inp" data-field="next" maxlength="120" value="' + esc(S.next) + '"></section></div>';
   h += privacy() + '<div class="chips" style="justify-content:center"><button class="link" data-a="export">Download my data</button><button class="link" data-a="erase">Delete my account</button></div><footer>little world by <a href="https://amarisct.github.io/Amaris/">amaris ct</a> · ' + (LIVE ? 'synced to your account' : 'demo mode, saved on this device') + '</footer></div></div>';
   return h;
 }
@@ -227,7 +234,7 @@ function homeView() {
   out += '<section class="card w desk peek" id="peek"><h2>A peek inside</h2><p>This is what your world looks like once you are in. Try the focus ring.</p><div class="win"><div class="winbar"><i></i><i></i><i></i><span>little world</span></div><div class="winbody"><div class="mini"><b>Level 3</b><div class="bar"><i style="width:62%;background:#E8A200"></i></div><span>240 sparks</span></div><div class="mini ringc"><button class="ring" style="width:130px;height:130px;border:0;background:conic-gradient(#6B47D6 ' + (rp * 3.6) + 'deg,#ECE6FF 0)" data-h="ring" aria-label="Focus round: tap to advance"><b style="width:100px;height:100px;font-size:26px">' + (rp ? rp + '%' : 'Start') + '</b></button></div><div class="mini"><b>This week</b><div class="weeks" style="height:90px">' + wk.map(function (v, i) { return '<button class="' + (i === 6 ? 'on' : '') + '" style="height:' + (v * 8) + '%" tabindex="-1" aria-hidden="true"></button>'; }).join('') + '</div></div><div class="mini"><b>Mood trail</b><div class="chips"><span class="chip">Okay</span><span class="chip">Sunny</span><span class="chip">Foggy</span></div></div></div></div></section>';
   out += '<section class="card w" id="inside"><h2>What is inside</h2><p>Tap a card.</p><div class="tiles">' + TILES.map(function (t, i) { var o = h.tile === i; return '<button class="tile' + (o ? ' open' : '') + '" style="background:' + t[2] + '" aria-expanded="' + o + '" data-h="tile" data-v="' + i + '"><b>' + t[0] + '</b>' + (o ? '<span>' + t[1] + '</span>' : '') + '</button>'; }).join('') + '</div></section>';
   out += '<section class="card yel desk" id="how"><h2>How it works</h2><div class="steps">' + [['1', 'Check in', 'Pick the weather in your head. It takes five seconds.'], ['2', 'Do one tiny thing', 'Spin, get three small steps, and start a timer.'], ['3', 'Watch it grow', 'Sparks decorate your island and your weekly climb shows up.']].map(function (x) { return '<div class="stp"><span>' + x[0] + '</span><b>' + x[1] + '</b><p>' + x[2] + '</p></div>'; }).join('') + '</div></section>';
-  out += privacy() + '<footer>little world by <a href="https://amarisct.github.io/Amaris/">amaris ct</a> · ' + (LIVE ? 'free to join' : 'saves on your device') + '</footer></div>';
+  out += installBox() + privacy() + '<footer>little world by <a href="https://amarisct.github.io/Amaris/">amaris ct</a> · ' + (LIVE ? 'free to join' : 'saves on your device') + '</footer></div>';
   return out;
 }
 
@@ -353,6 +360,83 @@ var FXH = {
   }, 650);
 })();
 
+
+/* ---------- goals, calendar, routines, reminders, install ---------- */
+var isoD = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+var daysBetween = function (a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); };
+var MOODC = ['#FFD34E', '#7BB8F5', '#B8B5C9', '#8FA3E8', '#FF8FB8'];
+function goalsCard(bars, mx) {
+  var g = S.goal, t = today(), hit = 0, i, d0 = new Date();
+  for (i = 0; i < 30; i++) if ((S.wins[isoD(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - i, 12))] || 0) > 0) hit++;
+  var pct = Math.round(hit / 30 * 100);
+  var cd = g.interview ? daysBetween(t, g.interview) : null;
+  var cdt = cd === null ? 'Pick a date and a countdown appears.' : cd > 1 ? cd + ' days to go' : cd === 1 ? 'Tomorrow! You are ready.' : cd === 0 ? 'Today! You have got this.' : Math.abs(cd) + ' days ago. Proud of you.';
+  var since = g.since ? daysBetween(g.since, t) : null, st = since === null ? 'Set a start date to count your days.' : since <= 0 ? 'Starting today' : since === 1 ? '1 day so far' : since + ' days so far';
+  var pts = bars.map(function (b, k) { return [20 + k * 37.1, 92 - (b / mx) * 70]; }), line = pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
+  var a3 = (bars[5] + bars[6] + bars[7]) / 3, b3 = (bars[2] + bars[3] + bars[4]) / 3, total = bars.reduce(function (x, y) { return x + y; }, 0);
+  var trend = !total ? 'No wins yet. Your first one starts the line.' : a3 > b3 ? 'Climbing! Look at that line go.' : a3 < b3 ? 'A little dip. Dips are allowed. Keep going.' : 'Steady. Steady counts too.';
+  return '<section class="card w" id="goals"><h2>My goal</h2><div class="goalgrid"><div><label class="field" for="gt">What I am working toward</label><input id="gt" class="inp" data-goal="title" maxlength="80" value="' + esc(g.title) + '"><label class="field" for="gi">Big day (interview or start date)</label><input id="gi" type="date" class="inp" data-goal="interview" value="' + esc(g.interview) + '"><p class="big">' + cdt + '</p><label class="field" for="gp">What it pays when I get it</label><input id="gp" class="inp" data-goal="pay" maxlength="40" placeholder="for example $32 an hour" value="' + esc(g.pay) + '">' + (g.pay ? '<p class="big gold">' + esc(g.pay) + ' is waiting for you</p>' : '') + '</div><div><label class="field" for="gs">I started what I am doing now on</label><input id="gs" type="date" class="inp" data-goal="since" value="' + esc(g.since) + '"><p class="big">' + (S.now ? esc(S.now) + ': ' : '') + st + '</p>'
+    + '<div class="cons"><div class="ringp" style="background:conic-gradient(#3FAE6B ' + pct * 3.6 + 'deg,#E4DEF7 0)"><b>' + pct + '%</b></div><p><b>Consistency</b><br>You showed up on ' + hit + ' of the last 30 days.</p></div></div></div>'
+    + '<h3 style="margin:14px 0 4px">My climb</h3><svg viewBox="0 0 300 110" class="climb" role="img" aria-label="Wins per week for 8 weeks. ' + trend + '"><polygon points="20,98 ' + line + ' 280,98" fill="#9BE5B5" opacity=".35"/><polyline points="' + line + '" fill="none" stroke="#2E8A59" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>' + pts.map(function (q, k) { return '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="' + (k === 7 ? 6 : 4) + '" fill="' + (k === 7 ? '#FFB020' : '#fff') + '" stroke="#2E8A59" stroke-width="3"/>'; }).join('') + '</svg><p class="big">' + trend + '</p><p style="color:#5B4D85;margin:0">8 weeks ago to this week. Every tiny step you finish adds a win.</p></section>';
+}
+function calCard() {
+  var now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth() + ui.cal, 1), n = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate(), lead = m0.getDay(), cells = '', cnt = {}, k, best = '';
+  for (k = 0; k < lead; k++) cells += '<i></i>';
+  for (k = 1; k <= n; k++) { var iso = isoD(new Date(m0.getFullYear(), m0.getMonth(), k, 12)), mv = S.moods[iso]; if (mv !== undefined) cnt[mv] = (cnt[mv] || 0) + 1; cells += '<div class="cd' + (iso === today() ? ' td' : '') + '" ' + (mv !== undefined ? 'style="background:' + MOODC[mv] + '" title="' + MOODS[mv][0] + '" aria-label="' + k + ': ' + MOODS[mv][0] + '"' : 'aria-label="' + k + ': no check-in"') + '><span>' + k + '</span></div>'; }
+  var tot = 0, mxk = -1; for (k in cnt) { tot += cnt[k]; if (mxk < 0 || cnt[k] > cnt[mxk]) mxk = k; }
+  best = tot ? 'You checked in ' + tot + (tot === 1 ? ' day' : ' days') + '. Most common weather: ' + MOODS[mxk][0] + '.' : 'No check-ins this month yet. Pick your weather above and it shows up here.';
+  return '<section class="card blu" id="moodcal"><h2>Mood calendar</h2><div class="calnav"><button class="fxa" data-a="calprev" aria-label="Previous month">&#8249;</button><b>' + m0.toLocaleString(undefined, { month: 'long', year: 'numeric' }) + '</b><button class="fxa" data-a="calnext" aria-label="Next month">&#8250;</button></div><div class="cal" role="group" aria-label="Mood calendar">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (d) { return '<small aria-hidden="true">' + d + '</small>'; }).join('') + cells + '</div><div class="chips" style="margin-top:8px">' + MOODS.map(function (m, i) { return '<span class="chip" style="background:' + MOODC[i] + '">' + m[0] + '</span>'; }).join('') + '</div><p style="margin:8px 0 0">' + best + '</p></section>';
+}
+function routinesCard() {
+  var t = today(), dn = S.rdone[t] || {};
+  return '<section class="card yel" id="routines"><h2>Routines</h2><p>Small repeatable steps. They reset every day, and finishing a whole routine earns sparks.</p><div class="rts">' + ['morning', 'evening'].map(function (k) {
+    var L = S.routines[k], done = L.filter(function (_, i) { return dn[k + '|' + i]; }).length;
+    return '<div><h3 style="margin:0 0 6px">' + k.charAt(0).toUpperCase() + k.slice(1) + ' · ' + done + ' of ' + L.length + '</h3>' + L.map(function (x, i) { return '<div class="rti"><button class="step' + (dn[k + '|' + i] ? ' on' : '') + '" aria-pressed="' + !!dn[k + '|' + i] + '" data-a="rtoggle" data-v="' + k + '|' + i + '">' + esc(x) + '</button><button class="rtx" data-a="rdel" data-v="' + k + '|' + i + '" aria-label="Remove ' + esc(x) + '">&#10005;</button></div>'; }).join('') + '<div class="inline"><input id="rn-' + k + '" class="inp" data-rt="' + k + '" maxlength="60" placeholder="add a step" aria-label="Add a ' + k + ' step"><button class="btn gold" data-a="radd" data-v="' + k + '">Add</button></div></div>';
+  }).join('') + '</div></section>';
+}
+function remCard() {
+  var r = S.rem, perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  return '<section class="card pink" id="reminders"><h2>Gentle reminders</h2><p>A soft nudge, never a scolding. These work while little world is open, or installed on your phone and running in the background. Your phone may pause it when it is fully closed.</p><button class="pill' + (r.on ? ' on' : '') + '" aria-pressed="' + r.on + '" data-a="remon">' + (r.on ? 'Reminders on' : 'Turn reminders on') + '</button>' + (r.on ? '<label class="field" for="rt">Daily weather check-in time</label><input id="rt" type="time" class="inp" data-rem="checkin" value="' + esc(r.checkin) + '" style="max-width:180px"><label class="chk"><input type="checkbox" data-a="remwater" ' + (r.water ? 'checked' : '') + '> Water nudge every 2 hours, from 10am to 8pm</label>' : '') + '<p style="margin:10px 0 0;font-weight:700">' + (perm === 'granted' ? 'Phone notifications are allowed.' : perm === 'denied' ? 'Notifications are blocked in your browser settings. You will still see reminders on the screen.' : perm === 'unsupported' ? 'This browser cannot show phone notifications. You will see reminders on the screen.' : '<button class="btn line" data-a="remperm">Allow phone notifications</button>') + '</p></section>';
+}
+function installBox() {
+  if (window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
+  if (ui.inst) return '<div class="inst"><b>Put little world on your home screen</b><span>It opens full screen, like a real app.</span><button class="btn gold" data-pwa="install">Install little world</button></div>';
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return '<div class="inst"><b>Put little world on your home screen</b><span>Tap the Share button, then Add to Home Screen.</span></div>';
+  return '';
+}
+function fire(msg) {
+  ui.toast = msg; if (S) say(msg); clearTimeout(ui.tT); ui.tT = setTimeout(function () { ui.toast = ''; render(); }, 9000); render();
+  if ('Notification' in window && Notification.permission === 'granted') {
+    var f = function () { try { new Notification('little world', { body: msg, icon: 'icon-192.png' }); } catch (e) {} };
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { return r.showNotification('little world', { body: msg, icon: 'icon-192.png', tag: 'lw' }); }).catch(f); else f();
+  }
+}
+function remCheck() {
+  if (!S || !S.rem || !S.rem.on) return;
+  var d = new Date(), mins = d.getHours() * 60 + d.getMinutes(), ci = S.rem.checkin.split(':'), at = (+ci[0]) * 60 + (+ci[1]);
+  if (S.rem.checkin && mins >= at && mins - at <= 10 && S.rem.lc !== today()) { S.rem.lc = today(); save(); fire('How is the weather in your head today? Tap one.'); return; }
+  var h = d.getHours();
+  if (S.rem.water && h >= 10 && h <= 20 && h % 2 === 0 && d.getMinutes() <= 10 && S.rem.lw !== today() + h) { S.rem.lw = today() + h; save(); fire('Sip of water? That is a tiny win.'); }
+}
+setInterval(remCheck, 30000);
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ui.inst = e; render(); });
+window.addEventListener('appinstalled', function () { ui.inst = null; render(); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+Object.assign(A, {
+  calprev: function () { ui.cal--; }, calnext: function () { if (ui.cal < 0) ui.cal++; },
+  rtoggle: function (v) {
+    var p = v.split('|'), k = p[0], t = today(), dn = S.rdone[t] = S.rdone[t] || {}; dn[v] = !dn[v];
+    Object.keys(S.rdone).sort().slice(0, -14).forEach(function (d) { delete S.rdone[d]; });
+    var all = S.routines[k].every(function (_, i) { return dn[k + '|' + i]; });
+    if (all && !S.rpaid[t + k]) { S.rpaid[t + k] = true; celebrate(15, 'Your ' + k + ' routine is done!'); }
+  },
+  radd: function (k) { var el = document.getElementById('rn-' + k), v = el && el.value.trim(); if (!v || S.routines[k].length >= 10) return; S.routines[k].push(v.slice(0, 60)); say('Added to your ' + k + ' routine.'); },
+  rdel: function (v) { var p = v.split('|'), k = p[0], i = +p[1]; S.routines[k].splice(i, 1); S.rdone[today()] = {}; say('Removed. Routines can change with you.'); },
+  remon: function () { S.rem.on = !S.rem.on; if (S.rem.on && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(render); say(S.rem.on ? 'Reminders on. Gentle ones, I promise.' : 'Reminders off.'); },
+  remwater: function () { S.rem.water = !S.rem.water; },
+  remperm: function () { if ('Notification' in window) Notification.requestPermission().then(render); }
+});
+
 /* ---------- render + events ---------- */
 function render() {
   var ae = document.activeElement, id = ae && ae.id, pos = ae && ae.selectionStart, sc = window.scrollY;
@@ -361,15 +445,19 @@ function render() {
   window.scrollTo(0, sc);
 }
 $app.addEventListener('click', function (e) {
+  var pw = e.target.closest('[data-pwa]'); if (pw && ui.inst) { ui.inst.prompt(); ui.inst.userChoice.then(function () { ui.inst = null; render(); }); return; }
   var fb = e.target.closest('[data-fx]'); if (fb) { FXH[fb.dataset.fx](fb.dataset.v, fb, e); return; }
   var hb = e.target.closest('[data-h]'); if (hb && !S) { H[hb.dataset.h](hb.dataset.v); return render(); }
   var go = e.target.closest('[data-go]'); if (go) { if (go.dataset.go === 'home') ui.home = true; else ui.mode = go.dataset.go; ui.err = ui.msg = ''; return render(); }
   var b = e.target.closest('[data-a]'); if (!b || !S) return;
   A[b.dataset.a](b.dataset.v); if (b.dataset.a !== 'logout' && b.dataset.a !== 'erase') { save(); render(); }
 });
+$app.addEventListener('change', function (e) { var t = e.target; if (S && (t.dataset.goal !== undefined || t.dataset.rem !== undefined)) { if (t.dataset.goal !== undefined) S.goal[t.dataset.goal] = t.value; save(); render(); } });
 $app.addEventListener('submit', function (e) { if (e.target.id === 'authform') { e.preventDefault(); authSubmit(e.target); } });
 $app.addEventListener('input', function (e) {
   var t = e.target;
+  if (t.dataset.goal !== undefined) { S.goal[t.dataset.goal] = t.value; save(); return; }
+  if (t.dataset.rem !== undefined) { S.rem[t.dataset.rem] = t.value; S.rem.lc = ''; save(); return; }
   if (t.id === 'fxr') { fx.size = +t.value; fx.hue = (fx.size * 3.6 + 40) % 360; var fl = t.parentNode.querySelector('.flw'); if (fl) { var tmp = document.createElement('div'); tmp.innerHTML = fxStage(); fl.innerHTML = tmp.querySelector('.flw').innerHTML; } }
   else if (t.id === 'dump') ui.draft = t.value;
   else if (t.dataset.field) { S[t.dataset.field] = t.value; save(); }
@@ -379,7 +467,7 @@ document.addEventListener('keydown', function (e) {
   if (S || !ui.home || /INPUT|TEXTAREA|SUMMARY/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;
   if (e.key >= '1' && e.key <= '5') { H.mood(+e.key - 1); render(); } else if (e.key === 's' || e.key === 'S') { H.sprinkle(); render(); }
 });
-$app.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; } if (e.key === 'Enter' && e.target.id === 'dump') { e.preventDefault(); A.park(); save(); render(); } });
+$app.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.rt) { e.preventDefault(); A.radd(e.target.dataset.rt); save(); render(); return; } if (e.key === 'Enter' && e.target.id === 'dump') { e.preventDefault(); A.park(); save(); render(); } });
 
 document.addEventListener('pointerdown', function (e) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
